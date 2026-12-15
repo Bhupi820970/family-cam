@@ -17,6 +17,9 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           pip install -q telethon cryptg edge-tts yt-dlp
+      - name: Get queued clips (fetched last run; Drive scripts may be ready for them)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: mkdir -p famwork/raw && (gh release download family-queue -D famwork/raw --clobber 2>/dev/null || true) && ls famwork/raw | wc -l
       - name: Wait for Telegram lock
         env: { CROSS_TOKEN: "${{ secrets.CROSS_TOKEN }}" }
         run: |
@@ -26,7 +29,9 @@ jobs:
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
           TG_SESSION: ${{ secrets.TG_SESSION }}
-        run: python -u scripts/family_fetch.py "$(( ${{ inputs.count || '2' }} * 3 ))" famwork/raw   # extra candidates: script step rejects non-family clips
+        run: |   # keep count*3 candidates on hand: script step rejects non-family clips, leftovers wait in the queue
+          have=$(ls famwork/raw/*.mp4 2>/dev/null | wc -l); need=$(( ${{ inputs.count || '2' }} * 3 - have ))
+          [ $need -gt 0 ] && python -u scripts/family_fetch.py "$need" famwork/raw || echo "F:queue-ok"
       - name: Script + voice + captions
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -43,7 +48,15 @@ jobs:
           for c in famwork/raw/*.mp4; do
             [ -e "$c" ] || break; [ $made -ge $want ] && break; b=$(basename $c .mp4)
             python -u scripts/family_script.py "$c" famwork/out/$b.json && python -u scripts/family_render.py "$c" famwork/out/$b.json famwork/out/fam-$b.mp4 && made=$((made+1)) || echo "R:x"
+            rm -f "$c" "$c.mute"
           done
+      - name: Save queue
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view family-queue >/dev/null 2>&1 || gh release create family-queue --title family-queue --notes queue --prerelease
+          for a in $(gh release view family-queue --json assets -q '.assets[].name'); do gh release delete-asset family-queue "$a" -y; done
+          ls famwork/raw/* >/dev/null 2>&1 && gh release upload family-queue famwork/raw/* --clobber || echo "Q:empty"
       - name: Upload
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
@@ -55,5 +68,5 @@ jobs:
         if: always()
         run: |
           git config user.name family-bot; git config user.email bot@users.noreply.github.com
-          git add config/family_used.json; git diff --cached --quiet && exit 0
+          git add config/family_used.json; git add config/script_requests.json 2>/dev/null || true; git diff --cached --quiet && exit 0
           git commit -qm "ledger"; for i in 1 2 3; do git pull -q --rebase -X theirs && git push -q && break; sleep 5; done
