@@ -13,7 +13,10 @@ Rules:
 - About {w} words total so it fits the clip. End with an emotional or cute payoff line.
 - Never invent names or places. Don't claim things the frames can't support; keep it warm and believable.
 - Wrap 4-7 emotional KEY words in *stars* (single words), e.g. *refused*, *cry*.
-Return JSON: {{"title": "<max 70 chars, starts like 'This little ...' or similar, 1 emoji at end>", "narration": "...", "tags": ["5-8 lowercase tags"]}}"""
+FIRST judge the clip: "ok" must be true ONLY if it is real camera footage of a family / parents & kids / babies / grandparents /
+couple / kind people moment. ok=false for: talking-head or poetry/quote videos, slideshows, text-only or mostly-text screens,
+non-English (Urdu/Hindi/Arabic etc.) text overlays covering the video, memes, animation, news, ads, violence, sad accidents.
+Return JSON: {{"ok": true/false, "why": "short", "title": "<max 70 chars, starts like 'This little ...' or similar, 1 emoji at end>", "narration": "...", "tags": ["5-8 lowercase tags"]}}"""
 
 def frames(clip, n=5):
     d = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", clip]).strip())
@@ -43,6 +46,7 @@ def main(clip, out):
     prompt = PROMPT.format(n=len(imgs), d=d, w=w)
     try: res = gemini_json(prompt, temperature=0.7, images=imgs)
     except Exception: res = groq_vision(prompt, imgs)
+    if res.get("ok") is not True: log("S:reject"); sys.exit(3)
     if not res.get("narration") or not res.get("title"): raise SystemExit("E:script")
     res["narration"] = re.sub(r"\s+", " ", res["narration"]).strip()
     json.dump(res, open(out, "w"), indent=1); log("S:ok")

@@ -5,7 +5,7 @@ Words wrapped in *stars* are shown yellow. Coded logs only."""
 import asyncio, json, os, re, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_DIR = os.path.join(ROOT, "fonts")
-VOICE = os.environ.get("FAMILY_VOICE", "en-US-AndrewNeural")
+VOICE = os.environ.get("FAMILY_VOICE", "en-US-AndrewMultilingualNeural")
 W, H = 1080, 1920
 
 def probe_dur(p):
@@ -14,7 +14,7 @@ def probe_dur(p):
 async def tts(text, voice, mp3):
     import edge_tts
     words = []
-    com = edge_tts.Communicate(text, voice, rate="+6%", boundary="WordBoundary")
+    com = edge_tts.Communicate(text, voice, rate="-4%", pitch="-2Hz", boundary="WordBoundary")
     with open(mp3, "wb") as f:
         async for ch in com.stream():
             if ch["type"] == "audio": f.write(ch["data"])
@@ -60,8 +60,16 @@ def main(clip, script, out):
           f"[b]scale={W}:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,subtitles='{ass}':fontsdir='{FONT_DIR}',format=yuv420p[v];"
           f"[0:a]volume=0.22[o];[1:a]volume=1.25,adelay=150|150[n];[o][n]amix=inputs=2:duration=longest:normalize=0[aout]")
     has_audio = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", clip], capture_output=True, text=True).stdout.strip()
+    extra = []
+    if os.path.exists(clip + ".mute"):   # source already has someone else's narration: drop it, soft music instead
+        import glob, random
+        songs = sorted(glob.glob(os.path.join(os.path.dirname(FONT_DIR), "music", "*.mp3")))
+        if songs:
+            extra = ["-ss", "15", "-i", random.choice(songs)]
+            vf = vf.replace("[0:a]volume=0.22[o];", "[2:a]volume=0.14,afade=t=in:d=0.8[o];")
+        else: has_audio = ""
     if not has_audio: vf = vf.replace("[0:a]volume=0.22[o];", "anullsrc=r=44100:cl=stereo[o];")
-    cmd = ["ffmpeg", "-y", "-v", "error", *loop, "-i", clip, "-i", mp3, "-filter_complex", vf, "-map", "[v]", "-map", "[aout]",
+    cmd = ["ffmpeg", "-y", "-v", "error", *loop, "-i", clip, "-i", mp3, *extra, "-filter_complex", vf, "-map", "[v]", "-map", "[aout]",
            "-t", f"{dur:.2f}", "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
     subprocess.run(cmd, check=True); print("R:ok")
 

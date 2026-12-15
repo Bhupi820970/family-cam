@@ -92,7 +92,23 @@ async def from_tg_search(queries, need, out, used):
         await asyncio.sleep(4)
     await c.disconnect(); return got
 
-def from_urls(urls, need, out, used, n0):
+def yt_urls(src):
+    """YouTube Shorts with English subtitles (search queries + channels). Returned urls get a .mute marker on download."""
+    urls = []
+    lists = [f"ytsearch20:{q} #shorts" for q in src.get("yt_search", [])] + [f"https://www.youtube.com/@{c}/shorts" for c in src.get("yt_channels", [])]
+    random.shuffle(lists)
+    for L in lists[:8]:
+        r = subprocess.run(["yt-dlp", "--flat-playlist", "-I", "1:25", "--print", "%(id)s %(duration)s", L], capture_output=True, text=True, timeout=120)
+        if r.returncode and not r.stdout: log("F:yt-x"); continue
+        for ln in r.stdout.split("\n"):
+            parts = ln.split()
+            if not parts: continue
+            d = parts[1] if len(parts) > 1 else "NA"
+            if d != "NA" and not (MIN_D <= float(d) <= MAX_D): continue
+            urls.append("https://www.youtube.com/shorts/" + parts[0])
+    random.shuffle(urls); return urls
+
+def from_urls(urls, need, out, used, n0, mute=False):
     got = []
     for u in urls:
         if len(got) >= need: break
@@ -101,7 +117,9 @@ def from_urls(urls, need, out, used, n0):
         p = os.path.join(out, hashlib.md5(sid.encode()).hexdigest()[:10] + ".mp4")
         r = subprocess.run(["yt-dlp", "-q", "-f", "bv*[height<=1920]+ba/b", "--merge-output-format", "mp4", "-o", p, u], capture_output=True)
         if r.returncode or not os.path.exists(p): log("F:url-x"); used["ids"].append(sid); continue
-        if accept(p, sid, used): got.append(p); log("F:url+")
+        if accept(p, sid, used):
+            got.append(p); log("F:url+")
+            if mute: open(p + ".mute", "w").close()
         else: os.remove(p); used["ids"].append(sid)
     return got
 
@@ -126,6 +144,8 @@ def main(n, out):
         got += asyncio.run(from_telegram(src["telegram"], n - len(got), out, used))
     if len(got) < n and src.get("tg_search") and os.environ.get("TG_SESSION"):
         got += asyncio.run(from_tg_search(src["tg_search"], n - len(got), out, used))
+    if len(got) < n and (src.get("yt_search") or src.get("yt_channels")):
+        got += from_urls(yt_urls(src), n - len(got), out, used, len(got), mute=True)
     if len(got) < n and src.get("reddit"):
         got += from_urls(reddit_urls(src["reddit"]), n - len(got), out, used, len(got))
     json.dump(used, open(USED, "w"))

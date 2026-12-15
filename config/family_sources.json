@@ -1,5 +1,5 @@
 {
- "note": "Each clip used once. telegram = public channel usernames with raw family/couple/kids clips (filled later). urls = one-off inbox. tg_search = keywords for userbot global search of public channels (main source, Reddit blocks GitHub).",
+ "note": "Each clip used once. telegram = public channel usernames with raw family/couple/kids clips (filled later). urls = one-off inbox. tg_search = keywords for userbot global search of public channels (main source, Reddit blocks GitHub). yt_search/yt_channels = YouTube Shorts (English-subtitled clips OK); their original audio is dropped and replaced by our voice + soft music.",
  "telegram": [],
  "urls": [],
  "reddit": [
@@ -33,5 +33,18 @@
   "kids funny moments",
   "husband wife",
   "emotional moments"
+ ],
+ "yt_search": [
+  "douyin father daughter english subtitles",
+  "chinese family heartwarming english subtitles",
+  "douyin cute baby moments english sub",
+  "heartwarming dad daughter moment",
+  "grandparents wholesome moment",
+  "kids kindness moment",
+  "couple cute moment douyin english",
+  "emotional reunion family"
+ ],
+ "yt_channels": [
+  "laughterandtears18"
  ]
 }
