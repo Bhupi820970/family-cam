@@ -1,4 +1,37 @@
-{"note": "Each clip used once. telegram = public channel usernames with raw family/couple/kids clips (filled later). urls = one-off inbox.",
+{
+ "note": "Each clip used once. telegram = public channel usernames with raw family/couple/kids clips (filled later). urls = one-off inbox. tg_search = keywords for userbot global search of public channels (main source, Reddit blocks GitHub).",
  "telegram": [],
  "urls": [],
- "reddit": ["MadeMeSmile", "HumansBeingBros", "wholesomememes", "BeAmazed", "aww", "Eyebleach", "toddlers", "Parenting", "KidsAreFuckingStupid", "daddit"]}
+ "reddit": [
+  "MadeMeSmile",
+  "HumansBeingBros",
+  "wholesomememes",
+  "BeAmazed",
+  "aww",
+  "Eyebleach",
+  "toddlers",
+  "Parenting",
+  "KidsAreFuckingStupid",
+  "daddit"
+ ],
+ "tg_search": [
+  "wholesome",
+  "dad and daughter",
+  "father daughter",
+  "mom and son",
+  "baby laughing",
+  "cute kids",
+  "family moments",
+  "grandpa",
+  "grandma",
+  "couple goals",
+  "surprise reaction",
+  "proposal",
+  "toddler funny",
+  "heartwarming",
+  "reunion",
+  "kids funny moments",
+  "husband wife",
+  "emotional moments"
+ ]
+}

@@ -20,7 +20,7 @@ jobs:
       - name: Wait for Telegram lock
         env: { CROSS_TOKEN: "${{ secrets.CROSS_TOKEN }}" }
         run: |
-          if python -c "import json,sys;sys.exit(0 if json.load(open('config/family_sources.json'))['telegram'] else 1)"; then python -u scripts/tg_lock.py; else echo L:skip; fi
+          if python -c "import json,sys;sys.exit(0 if json.load(open('config/family_sources.json'))['telegram'] or json.load(open('config/family_sources.json')).get('tg_search') else 1)"; then python -u scripts/tg_lock.py; else echo L:skip; fi
       - name: Fetch fresh clips
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}

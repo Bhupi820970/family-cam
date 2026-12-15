@@ -1,7 +1,7 @@
 """Collect fresh raw family/couple clips. Every clip is used ONCE (ledger: config/family_used.json, by source id + frame hash).
 Sources (config/family_sources.json): telegram channels (via userbot), direct urls inbox, reddit subs. Coded logs only.
 usage: family_fetch.py N outdir"""
-import asyncio, hashlib, json, os, re, subprocess, sys, time, urllib.request
+import random, asyncio, hashlib, json, os, re, subprocess, sys, time, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tg_common import log
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -59,6 +59,39 @@ async def from_telegram(chans, need, out, used):
             await asyncio.sleep(3)
     await c.disconnect(); return got
 
+async def from_tg_search(queries, need, out, used):
+    """Global search of public Telegram channels for short family/couple/kid videos (Reddit blocks GitHub IPs)."""
+    from telethon import TelegramClient
+    from telethon.sessions import StringSession
+    from telethon.tl.functions.messages import SearchGlobalRequest
+    from telethon.tl.types import InputMessagesFilterVideo, InputPeerEmpty
+    c = TelegramClient(StringSession(os.environ["TG_SESSION"]), int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"])
+    await c.connect(); got = []; calls = 0
+    qs = list(queries); random.shuffle(qs)
+    for q in qs:
+        if len(got) >= need or calls >= 12: break
+        try:
+            calls += 1
+            r = await c(SearchGlobalRequest(q=q, filter=InputMessagesFilterVideo(), min_date=None, max_date=None,
+                                            offset_rate=0, offset_peer=InputPeerEmpty(), offset_id=0, limit=50))
+        except Exception: log("F:tgs-x"); await asyncio.sleep(5); continue
+        for m in r.messages:
+            if len(got) >= need: break
+            f = getattr(m, "file", None)
+            if not (getattr(m, "video", None) and f and f.size and f.size < 150e6 and (f.duration or 0) <= MAX_D and (f.duration or 0) >= MIN_D): continue
+            sid = f"tg:{m.peer_id.channel_id if hasattr(m.peer_id,'channel_id') else 0}:{m.id}"
+            if sid in used["ids"]: continue
+            p = os.path.join(out, hashlib.md5(sid.encode()).hexdigest()[:10] + ".mp4")
+            try: await c.download_media(m, p)
+            except Exception: log("F:tgd-x"); used["ids"].append(sid); continue
+            if os.path.exists(p) and accept(p, sid, used): got.append(p); log("F:tgs+")
+            else:
+                if os.path.exists(p): os.remove(p)
+                used["ids"].append(sid)
+            await asyncio.sleep(3)
+        await asyncio.sleep(4)
+    await c.disconnect(); return got
+
 def from_urls(urls, need, out, used, n0):
     got = []
     for u in urls:
@@ -91,6 +124,8 @@ def main(n, out):
     got += from_urls(inbox, n, out, used, 0)
     if len(got) < n and src.get("telegram") and os.environ.get("TG_SESSION"):
         got += asyncio.run(from_telegram(src["telegram"], n - len(got), out, used))
+    if len(got) < n and src.get("tg_search") and os.environ.get("TG_SESSION"):
+        got += asyncio.run(from_tg_search(src["tg_search"], n - len(got), out, used))
     if len(got) < n and src.get("reddit"):
         got += from_urls(reddit_urls(src["reddit"]), n - len(got), out, used, len(got))
     json.dump(used, open(USED, "w"))
