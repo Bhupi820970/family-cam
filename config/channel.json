@@ -1,1 +1,9 @@
-{"type": "family", "vault": "Family_Vault", "data": "Family_Data", "about": "private", "language": "en", "format": "shorts_9x16"}
+{
+ "type": "family",
+ "vault": "Family_Vault",
+ "data": "Family_Data",
+ "about": "private",
+ "language": "en",
+ "format": "shorts_9x16",
+ "script_doc": "1mpOweMOl13gz9vWcerBjqKF7HuZLreqAbcWn-L79lXc"
+}

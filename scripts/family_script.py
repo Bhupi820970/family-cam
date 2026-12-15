@@ -15,7 +15,9 @@ Rules:
 - Wrap 4-7 emotional KEY words in *stars* (single words), e.g. *refused*, *cry*.
 FIRST judge the clip: "ok" must be true ONLY if it is real camera footage of a family / parents & kids / babies / grandparents /
 couple / kind people moment. ok=false for: talking-head or poetry/quote videos, slideshows, text-only or mostly-text screens,
-non-English (Urdu/Hindi/Arabic etc.) text overlays covering the video, memes, animation, news, ads, violence, sad accidents.
+non-English (Urdu/Hindi/Arabic etc.) text overlays covering the video, memes, animation, news, ads, violence, sad accidents,
+edited intros/visual effects/smoke/glow overlays, big logos or channel names on screen, photo slideshows, very dark or blurry footage.
+When in doubt, ok=false.
 Return JSON: {{"ok": true/false, "why": "short", "title": "<max 70 chars, starts like 'This little ...' or similar, 1 emoji at end>", "narration": "...", "tags": ["5-8 lowercase tags"]}}"""
 
 def frames(clip, n=5):
