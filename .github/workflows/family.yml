@@ -26,7 +26,7 @@ jobs:
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
           TG_SESSION: ${{ secrets.TG_SESSION }}
-        run: python -u scripts/family_fetch.py "${{ inputs.count || '2' }}" famwork/raw
+        run: python -u scripts/family_fetch.py "$(( ${{ inputs.count || '2' }} * 3 ))" famwork/raw   # extra candidates: script step rejects non-family clips
       - name: Script + voice + captions
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -39,10 +39,10 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
         run: |
-          mkdir -p famwork/out
+          mkdir -p famwork/out; made=0; want=${{ inputs.count || '2' }}
           for c in famwork/raw/*.mp4; do
-            [ -e "$c" ] || break; b=$(basename $c .mp4)
-            python -u scripts/family_script.py "$c" famwork/out/$b.json && python -u scripts/family_render.py "$c" famwork/out/$b.json famwork/out/fam-$b.mp4 || echo "R:x"
+            [ -e "$c" ] || break; [ $made -ge $want ] && break; b=$(basename $c .mp4)
+            python -u scripts/family_script.py "$c" famwork/out/$b.json && python -u scripts/family_render.py "$c" famwork/out/$b.json famwork/out/fam-$b.mp4 && made=$((made+1)) || echo "R:x"
           done
       - name: Upload
         if: always()
