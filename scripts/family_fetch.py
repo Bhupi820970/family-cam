@@ -141,6 +141,27 @@ def reddit_urls(subs):
         except Exception: log("F:rd-x")
     return urls
 
+def from_plans(out):
+    """Drive plan files (Gemini/Grok app): {"url", "title", "narration", "tags", "mute"}. Clip + its ready script go to raw/."""
+    import drive_plans as DP
+    used = jl(USED, {"ids": [], "hashes": []}); os.makedirs(out, exist_ok=True); got = 0
+    def ok(p):
+        if not re.match(r"https?://", str(p.get("url", ""))): return "url"
+        if len(str(p.get("narration", "")).split()) < 8 or not str(p.get("title", "")).strip(): return "text"
+        return ""
+    for p in DP.pending(ok):
+        sid = "u:" + hashlib.md5(p["url"].encode()).hexdigest()
+        if sid in used["ids"]: DP.mark(p["_id"], "bad", "dup"); log("P:dup"); continue
+        f = os.path.join(out, "00p_" + p["_id"][:12] + ".mp4")
+        r = subprocess.run(["yt-dlp", "-q", "-f", "bv*[height<=1920]+ba/b", "--merge-output-format", "mp4", "-o", f, p["url"]], capture_output=True)
+        if r.returncode or not os.path.exists(f): DP.mark(p["_id"], "fail"); log("P:dlx"); continue
+        if not _accept(f, sid, used): os.remove(f); DP.mark(p["_id"], "bad", "clip"); continue
+        json.dump({"ok": True, "title": p["title"], "narration": p["narration"], "tags": p.get("tags") or ["family"], "plan_id": p["_id"]},
+                  open(f[:-4] + ".plan.json", "w"), indent=1)
+        if p.get("mute", True): open(f + ".mute", "w").close()
+        DP.mark(p["_id"], "done"); got += 1
+    json.dump(used, open(USED, "w")); log(f"P:got{got}")
+
 def main(n, out):
     n = int(n); os.makedirs(out, exist_ok=True)
     src = jl(SRC, {}); used = jl(USED, {"ids": [], "hashes": []})
@@ -158,4 +179,5 @@ def main(n, out):
     json.dump(used, open(USED, "w"))
     log(f"F:got{len(got)}")
     if len(got) < n: log("F:SHORT")   # alert: sources need refill
-if __name__ == "__main__": main(sys.argv[1], sys.argv[2])
+if __name__ == "__main__":
+    from_plans(sys.argv[2]) if sys.argv[1] == "plans" else main(sys.argv[1], sys.argv[2])

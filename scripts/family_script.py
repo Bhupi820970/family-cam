@@ -43,6 +43,10 @@ def groq_vision(prompt, imgs):
     raise RuntimeError("groq failed")
 
 def main(clip, out):
+    pj = clip[:-4] + ".plan.json"                                        # 0) Drive plan file: script already written
+    if os.path.exists(pj):
+        o = json.load(open(pj)); o["narration"] = re.sub(r"\s+", " ", o["narration"]).strip()
+        json.dump(o, open(out, "w"), indent=1); log("S:plan"); return
     import drive_scripts
     o = drive_scripts.get(os.path.splitext(os.path.basename(clip))[0])   # 1) script from Drive doc (Gemini/Grok app)
     if o and o.get("narration") and o.get("title"):

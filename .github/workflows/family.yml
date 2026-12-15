@@ -24,6 +24,8 @@ jobs:
         env: { CROSS_TOKEN: "${{ secrets.CROSS_TOKEN }}" }
         run: |
           if python -c "import json,sys;sys.exit(0 if json.load(open('config/family_sources.json'))['telegram'] or json.load(open('config/family_sources.json')).get('tg_search') else 1)"; then python -u scripts/tg_lock.py; else echo L:skip; fi
+      - name: Drive plan files first (Gemini/Grok app picked clip + wrote script)
+        run: python -u scripts/family_fetch.py plans famwork/raw || echo "P:x"
       - name: Fetch fresh clips
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}
@@ -48,7 +50,7 @@ jobs:
           for c in famwork/raw/*.mp4; do
             [ -e "$c" ] || break; [ $made -ge $want ] && break; b=$(basename $c .mp4)
             python -u scripts/family_script.py "$c" famwork/out/$b.json && python -u scripts/family_render.py "$c" famwork/out/$b.json famwork/out/fam-$b.mp4 && made=$((made+1)) || echo "R:x"
-            rm -f "$c" "$c.mute"
+            rm -f "$c" "$c.mute" "${c%.mp4}.plan.json"
           done
       - name: Save queue
         if: always()
@@ -68,5 +70,5 @@ jobs:
         if: always()
         run: |
           git config user.name family-bot; git config user.email bot@users.noreply.github.com
-          git add config/family_used.json; git add config/script_requests.json 2>/dev/null || true; git diff --cached --quiet && exit 0
+          git add config/family_used.json; git add config/plan_state.json 2>/dev/null || true; git add config/script_requests.json 2>/dev/null || true; git diff --cached --quiet && exit 0
           git commit -qm "ledger"; for i in 1 2 3; do git pull -q --rebase -X theirs && git push -q && break; sleep 5; done
