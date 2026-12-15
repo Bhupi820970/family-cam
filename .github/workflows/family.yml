@@ -1,0 +1,58 @@
+name: family
+on:
+  workflow_dispatch:
+    inputs:
+      count: { description: "videos to make", required: false, default: "2" }
+permissions: { contents: write }
+concurrency: { group: family-make, cancel-in-progress: false }
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q telethon cryptg edge-tts yt-dlp
+      - name: Wait for Telegram lock
+        env: { CROSS_TOKEN: "${{ secrets.CROSS_TOKEN }}" }
+        run: python -u scripts/tg_lock.py
+      - name: Fetch fresh clips
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_SESSION: ${{ secrets.TG_SESSION }}
+        run: python -u scripts/family_fetch.py "${{ inputs.count || '2' }}" famwork/raw
+      - name: Script + voice + captions
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+        run: |
+          mkdir -p famwork/out
+          for c in famwork/raw/*.mp4; do
+            [ -e "$c" ] || break; b=$(basename $c .mp4)
+            python -u scripts/family_script.py "$c" famwork/out/$b.json && python -u scripts/family_render.py "$c" famwork/out/$b.json famwork/out/fam-$b.mp4 || echo "R:x"
+          done
+      - name: Upload
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ls famwork/out/*.mp4 >/dev/null 2>&1 || { echo "none"; exit 0; }
+          gh release view family-out >/dev/null 2>&1 || gh release create family-out --title family-out --notes out --prerelease
+          gh release upload family-out famwork/out/* --clobber
+      - name: Save ledger
+        if: always()
+        run: |
+          git config user.name family-bot; git config user.email bot@users.noreply.github.com
+          git add config/family_used.json; git diff --cached --quiet && exit 0
+          git commit -qm "ledger"; for i in 1 2 3; do git pull -q --rebase -X theirs && git push -q && break; sleep 5; done
