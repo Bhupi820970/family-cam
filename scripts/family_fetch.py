@@ -31,7 +31,14 @@ def near(h, seen):
         if len(s) == len(h) and sum(a != b for a, b in zip(h, s)) <= 18: return True
     return False
 
-def accept(path, sid, used):
+def accept(path, sid, used, src=None):
+    ok = _accept(path, sid, used)
+    if ok:
+        import drive_scripts
+        drive_scripts.request(os.path.splitext(os.path.basename(path))[0], {"source": src or sid, "seconds": round(dur(path), 1)})
+    return ok
+
+def _accept(path, sid, used):
     d = dur(path)
     if not (MIN_D <= d <= MAX_D): log("F:len"); return False
     h = vhash(path)
@@ -117,7 +124,7 @@ def from_urls(urls, need, out, used, n0, mute=False):
         p = os.path.join(out, hashlib.md5(sid.encode()).hexdigest()[:10] + ".mp4")
         r = subprocess.run(["yt-dlp", "-q", "-f", "bv*[height<=1920]+ba/b", "--merge-output-format", "mp4", "-o", p, u], capture_output=True)
         if r.returncode or not os.path.exists(p): log("F:url-x"); used["ids"].append(sid); continue
-        if accept(p, sid, used):
+        if accept(p, sid, used, u):
             got.append(p); log("F:url+")
             if mute: open(p + ".mute", "w").close()
         else: os.remove(p); used["ids"].append(sid)

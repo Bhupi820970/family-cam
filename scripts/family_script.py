@@ -43,6 +43,11 @@ def groq_vision(prompt, imgs):
     raise RuntimeError("groq failed")
 
 def main(clip, out):
+    import drive_scripts
+    o = drive_scripts.get(os.path.splitext(os.path.basename(clip))[0])   # 1) script from Drive doc (Gemini/Grok app)
+    if o and o.get("narration") and o.get("title"):
+        o["narration"] = re.sub(r"\s+", " ", o["narration"]).strip(); o["ok"] = True
+        json.dump(o, open(out, "w"), indent=1); drive_scripts.done(o["id"]); log("S:drive"); return
     d, imgs = frames(clip)
     w = max(25, min(110, int((d - 1) * 2.5)))
     prompt = PROMPT.format(n=len(imgs), d=d, w=w)
