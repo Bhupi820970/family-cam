@@ -52,6 +52,7 @@ def main(clip, out):
     if o and o.get("narration") and o.get("title"):
         o["narration"] = re.sub(r"\s+", " ", o["narration"]).strip(); o["ok"] = True
         json.dump(o, open(out, "w"), indent=1); drive_scripts.done(o["id"]); log("S:drive"); return
+    log("S:noplan"); sys.exit(3)          # script only from Drive plan files (Gemini/Grok app); no API
     d, imgs = frames(clip)
     w = max(25, min(110, int((d - 1) * 2.5)))
     prompt = PROMPT.format(n=len(imgs), d=d, w=w)
