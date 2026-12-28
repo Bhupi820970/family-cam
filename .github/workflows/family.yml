@@ -28,16 +28,20 @@ jobs:
         run: python -u scripts/family_fetch.py plans famwork/raw || echo "P:x"
       - name: Fetch fresh clips
         env:
+          WF_INPUT_COUNT: ${{ inputs.count || '2' }}
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
           TG_SESSION: ${{ secrets.TG_SESSION }}
         run: |   # keep count*3 candidates on hand: script step rejects non-family clips, leftovers wait in the queue
-          have=$(ls famwork/raw/*.mp4 2>/dev/null | wc -l); need=$(( ${{ inputs.count || '2' }} * 3 - have ))
+          [[ "${WF_INPUT_COUNT}" =~ ^[0-9]+$ ]] || { echo "Invalid count"; exit 1; }
+          have=$(ls famwork/raw/*.mp4 2>/dev/null | wc -l); need=$(( 10#${WF_INPUT_COUNT} * 3 - have ))
           [ $need -gt 0 ] && python -u scripts/family_fetch.py "$need" famwork/raw || echo "F:queue-ok"
       - name: Script + voice + captions
         env:
+          WF_INPUT_COUNT: ${{ inputs.count || '2' }}
         run: |
-          mkdir -p famwork/out; made=0; want=${{ inputs.count || '2' }}
+          [[ "${WF_INPUT_COUNT}" =~ ^[0-9]+$ ]] || { echo "Invalid count"; exit 1; }
+          mkdir -p famwork/out; made=0; want="${WF_INPUT_COUNT}"
           for c in famwork/raw/*.mp4; do
             [ -e "$c" ] || break; [ $made -ge $want ] && break; b=$(basename $c .mp4)
             python -u scripts/family_script.py "$c" famwork/out/$b.json && python -u scripts/family_render.py "$c" famwork/out/$b.json famwork/out/fam-$b.mp4 && made=$((made+1)) || echo "R:x"
