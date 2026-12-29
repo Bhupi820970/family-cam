@@ -60,7 +60,7 @@ jobs:
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release view family-queue >/dev/null 2>&1 || gh release create family-queue --title family-queue --notes queue --prerelease
+          gh release view family-queue >/dev/null 2>&1 || gh release create family-queue --title family-queue --notes queue --prerelease --draft
           for a in $(gh release view family-queue --json assets -q '.assets[].name'); do gh release delete-asset family-queue "$a" -y; done
           ls famwork/raw/* >/dev/null 2>&1 && gh release upload family-queue famwork/raw/* --clobber || echo "Q:empty"
       - name: Upload
@@ -68,7 +68,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           ls famwork/out/*.mp4 >/dev/null 2>&1 || { echo "none"; exit 0; }
-          gh release view family-out >/dev/null 2>&1 || gh release create family-out --title family-out --notes out --prerelease
+          gh release view family-out >/dev/null 2>&1 || gh release create family-out --title family-out --notes out --prerelease --draft
           gh release upload family-out famwork/out/* --clobber
       - name: Save ledger
         if: always()
